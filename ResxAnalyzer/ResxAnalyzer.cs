@@ -3,7 +3,6 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
 using System.Linq;
-using System.Text;
 using System.Text.RegularExpressions;
 using System.Xml.Linq;
 
@@ -49,15 +48,101 @@ namespace System.Resources
         }
 
         /// <summary>
-        /// Runs the configured analysis.
+        /// Runs the registered checks.
         /// </summary>
         /// <returns>The complete analysis result.</returns>
         public ResxAnalysisResult Analyze()
         {
+            return this.Analyze(this.checks);
+        }
+
+        /// <summary>
+        /// Runs the registered check of the specified type.
+        /// </summary>
+        /// <typeparam name="TCheck">The type of the registered check to run.</typeparam>
+        /// <returns>The complete analysis result.</returns>
+        public ResxAnalysisResult Analyze<TCheck>()
+            where TCheck : IResxCheck
+        {
+            return this.Analyze(typeof(TCheck));
+        }
+
+        /// <summary>
+        /// Runs the registered check of the specified type.
+        /// </summary>
+        /// <param name="checkType">The type of the registered check to run.</param>
+        /// <returns>The complete analysis result.</returns>
+        public ResxAnalysisResult Analyze(Type checkType)
+        {
+            if (checkType is null)
+            {
+                throw new ArgumentNullException(nameof(checkType));
+            }
+
+            return this.Analyze(new[] { checkType });
+        }
+
+        /// <summary>
+        /// Runs the registered checks of the specified types.
+        /// </summary>
+        /// <param name="checkTypes">The types of the registered checks to run.</param>
+        /// <returns>The complete analysis result.</returns>
+        public ResxAnalysisResult Analyze(params Type[] checkTypes)
+        {
+            if (checkTypes is null)
+            {
+                throw new ArgumentNullException(nameof(checkTypes));
+            }
+
+            if (checkTypes.Length == 0)
+            {
+                throw new ArgumentException("At least one check type must be specified.", nameof(checkTypes));
+            }
+
+            return this.Analyze(checkTypes.Select(this.GetConfiguredCheck).ToArray());
+        }
+
+        /// <summary>
+        /// Runs the registered check that has the specified type name.
+        /// </summary>
+        /// <param name="checkName">The registered check type name to run.</param>
+        /// <returns>The complete analysis result.</returns>
+        public ResxAnalysisResult Analyze(string checkName)
+        {
+            if (checkName is null)
+            {
+                throw new ArgumentNullException(nameof(checkName));
+            }
+
+            return this.Analyze(new[] { checkName });
+        }
+
+        /// <summary>
+        /// Runs the registered checks that have the specified type names.
+        /// </summary>
+        /// <param name="checkNames">The registered check type names to run.</param>
+        /// <returns>The complete analysis result.</returns>
+        public ResxAnalysisResult Analyze(params string[] checkNames)
+        {
+            if (checkNames is null)
+            {
+                throw new ArgumentNullException(nameof(checkNames));
+            }
+
+            if (checkNames.Length == 0)
+            {
+                throw new ArgumentException("At least one check name must be specified.", nameof(checkNames));
+            }
+
+            return this.Analyze(checkNames.Select(this.GetConfiguredCheck).ToArray());
+        }
+
+        private ResxAnalysisResult Analyze(IReadOnlyList<IResxCheck> checksToRun)
+        {
             var groupResults = this.options.ResourceGroups
                 .Select(group => new ResourceGroupAnalysisResult(
                     group.NeutralResourceFile.FullName,
-                    this.checks.Select(check => new CheckRunResult(
+                    checksToRun.Select(check => new CheckRunResult(
                         check,
                         check.Analyze(CreateContext(this.options, group)).WithCheckName(check.GetType().Name))).ToArray()))
                 .ToArray();
@@ -66,6 +151,16 @@ namespace System.Resources
             var report = FormatReport(groupResults);
 
             return new ResxAnalysisResult(succeeded, report, checkResults);
+        }
+
+        private IResxCheck GetConfiguredCheck(Type checkType)
+        {
+            return ResxChecksBuilder.GetCheck(this.checks, checkType);
+        }
+
+        private IResxCheck GetConfiguredCheck(string checkName)
+        {
+            return ResxChecksBuilder.GetCheck(this.checks, checkName);
         }
 
         private static string FormatReport(IReadOnlyList<ResourceGroupAnalysisResult> groupResults)

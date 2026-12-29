@@ -11,127 +11,18 @@ namespace System.Resources.Tests
         }
 
         [Fact]
-        public void Analyze_MissingLocalizedKeyIsNotInvariant_ReturnsMissingTranslation()
-        {
-            // Arrange
-            var analyzer = CreateAnalyzer();
-
-            // Act
-            var result = analyzer.Analyze();
-
-            // Assert
-            this.testOutputHelper.WriteLine(result.Report);
-            result.Succeeded.Should().BeFalse();
-            result.Report.Should().Contain("Following translation keys are missing:");
-            result.Report.Should().Contain("CultureInfo \"de-CH\" (1):");
-            result.Report.Should().Contain("> MissingNonInvariant");
-        }
-
-        [Fact]
-        public void Analyze_MissingLocalizedKeyIsInvariant_DoesNotReturnMissingTranslation()
-        {
-            // Arrange
-            var analyzer = CreateAnalyzer();
-
-            // Act
-            var result = analyzer.Analyze();
-
-            // Assert
-            this.testOutputHelper.WriteLine(result.Report);
-            result.Report.Should().NotContain("> InvariantOnly");
-        }
-
-        [Fact]
-        public void Analyze_LocalizedPlaceholderTokensDiffer_ReturnsPlaceholderMismatch()
-        {
-            // Arrange
-            var analyzer = CreateAnalyzer();
-
-            // Act
-            var result = analyzer.Analyze();
-
-            // Assert
-            this.testOutputHelper.WriteLine(result.Report);
-            result.Succeeded.Should().BeFalse();
-            result.Report.Should().Contain("Following translation keys have inconsistent placeholders:");
-            result.Report.Should().Contain("PlaceholderMessage (neutral: {0}, {1:N2}, localized: {0})");
-        }
-
-        [Fact]
-        public void Analyze_ValuesHaveLeadingOrTrailingNewlines_ReturnsInvalidValues()
-        {
-            // Arrange
-            var analyzer = CreateAnalyzer();
-
-            // Act
-            var result = analyzer.Analyze();
-
-            // Assert
-            this.testOutputHelper.WriteLine(result.Report);
-            result.Succeeded.Should().BeFalse();
-            result.Report.Should().Contain("Following translation values are invalid:");
-            result.Report.Should().Contain("Key='NewlineStart'");
-            result.Report.Should().Contain("Key='NewlineEnd'");
-        }
-
-        [Fact]
-        public void Analyze_KeyAppearsOnlyInDesignerFile_ReturnsUnusedKey()
-        {
-            // Arrange
-            var analyzer = CreateAnalyzer();
-
-            // Act
-            var result = analyzer.Analyze();
-
-            // Assert
-            this.testOutputHelper.WriteLine(result.Report);
-            result.Succeeded.Should().BeFalse();
-            result.Report.Should().Contain("Following keys are not used");
-            result.Report.Should().Contain("> DesignerOnlyKey");
-        }
-
-        [Fact]
-        public void Analyze_KeyMatchesIgnoredUsagePattern_DoesNotReturnUnusedKey()
-        {
-            // Arrange
-            var analyzer = CreateAnalyzer();
-
-            // Act
-            var result = analyzer.Analyze();
-
-            // Assert
-            this.testOutputHelper.WriteLine(result.Report);
-            result.Report.Should().NotContain("> IgnoredDynamic_Key");
-        }
-
-        [Fact]
-        public void Analyze_KeyAppearsInSource_DoesNotReturnUnusedKey()
-        {
-            // Arrange
-            var analyzer = CreateAnalyzer();
-
-            // Act
-            var result = analyzer.Analyze();
-
-            // Assert
-            this.testOutputHelper.WriteLine(result.Report);
-            result.Report.Should().NotContain("> UsedKey");
-            result.Report.Should().NotContain("> XamlUsedKey");
-        }
-
-        [Fact]
         public void Analyze_CulturesAreNotConfigured_DiscoversLocalizedSiblingResources()
         {
             // Arrange
             var testDataDirectory = TestDataPaths.GetTestDataDirectory();
             var neutralResourceFile = Path.Combine(testDataDirectory.FullName, "Resources", "Strings.resx");
 
-            // Act
-            var result = ResxAnalyzer
+            var resxAnalyzer = ResxAnalyzer
                 .ForResource(neutralResourceFile)
-                .WithChecks(checks => checks.Add(new CompletenessCheck()))
-                .Build()
-                .Analyze();
+                .Build();
+
+            // Act
+            var result = resxAnalyzer.Analyze<CompletenessCheck>();
 
             // Assert
             this.testOutputHelper.WriteLine(result.Report);
@@ -146,12 +37,12 @@ namespace System.Resources.Tests
             var testDataDirectory = TestDataPaths.GetTestDataDirectory();
             var resourceDirectory = Path.Combine(testDataDirectory.FullName, "Resources");
 
-            // Act
-            var result = ResxAnalyzer
+            var resxAnalyzer = ResxAnalyzer
                 .ForResource(resourceDirectory)
-                .WithChecks(checks => checks.Add(new CompletenessCheck()))
-                .Build()
-                .Analyze();
+                .Build();
+
+            // Act
+            var result = resxAnalyzer.Analyze<CompletenessCheck>();
 
             // Assert
             this.testOutputHelper.WriteLine(result.Report);
@@ -166,12 +57,12 @@ namespace System.Resources.Tests
             var testDataDirectory = TestDataPaths.GetTestDataDirectory();
             var resourceDirectory = Path.Combine(testDataDirectory.FullName, "Resources");
 
-            // Act
-            var result = ResxAnalyzer
+            var resxAnalyzer = ResxAnalyzer
                 .ForResource(resourceDirectory)
-                .WithChecks(checks => checks.Add(new CompletenessCheck()))
-                .Build()
-                .Analyze();
+                .Build();
+
+            // Act
+            var result = resxAnalyzer.Analyze<CompletenessCheck>();
 
             // Assert
             this.testOutputHelper.WriteLine(result.Report);
@@ -188,12 +79,12 @@ namespace System.Resources.Tests
             var testDataDirectory = TestDataPaths.GetTestDataDirectory();
             var resourceGlob = Path.Combine(testDataDirectory.FullName, "Resources", "**", "Nested*.resx");
 
-            // Act
-            var result = ResxAnalyzer
+            var resxAnalyzer = ResxAnalyzer
                 .ForResource(resourceGlob)
-                .WithChecks(checks => checks.Add(new CompletenessCheck()))
-                .Build()
-                .Analyze();
+                .Build();
+
+            // Act
+            var result = resxAnalyzer.Analyze<CompletenessCheck>();
 
             // Assert
             this.testOutputHelper.WriteLine(result.Report);
@@ -209,13 +100,13 @@ namespace System.Resources.Tests
             var testDataDirectory = TestDataPaths.GetTestDataDirectory();
             var neutralResourceFile = Path.Combine(testDataDirectory.FullName, "Resources", "Strings.resx");
 
-            // Act
-            var result = ResxAnalyzer
+            var resxAnalyzer = ResxAnalyzer
                 .ForResource(neutralResourceFile)
                 .WithCultures([GermanCultureInfo])
-                .WithChecks(checks => checks.Add(new CompletenessCheck()))
-                .Build()
-                .Analyze();
+                .Build();
+
+            // Act
+            var result = resxAnalyzer.Analyze<CompletenessCheck>();
 
             // Assert
             this.testOutputHelper.WriteLine(result.Report);
@@ -233,7 +124,6 @@ namespace System.Resources.Tests
             var resxAnalyzer = ResxAnalyzer
                 .ForResource(neutralResourceFile)
                 .WithLocalizedResource(GermanCultureInfo, Path.Combine(testDataDirectory.FullName, "Resources", "Strings.de.resx"))
-                .WithChecks(checks => checks.Add(new CompletenessCheck()))
                 .Build();
 
             // Act
@@ -245,7 +135,24 @@ namespace System.Resources.Tests
         }
 
         [Fact]
-        public void Build_ChecksAreNotConfigured_ThrowsInvalidOperationException()
+        public void Build_ChecksAreNotConfigured_UsesDefaultBuiltInChecks()
+        {
+            // Arrange
+            var testDataDirectory = TestDataPaths.GetTestDataDirectory();
+            var neutralResourceFile = Path.Combine(testDataDirectory.FullName, "Resources", "Strings.resx");
+
+            // Act
+            var analyzer = ResxAnalyzer
+                .ForResource(neutralResourceFile)
+                .Build();
+
+            // Assert
+            var result = analyzer.Analyze<CompletenessCheck>();
+            result.Checks.Should().ContainSingle(check => check.CheckName == nameof(CompletenessCheck));
+        }
+
+        [Fact]
+        public void Build_AllChecksAreCleared_ThrowsInvalidOperationException()
         {
             // Arrange
             var testDataDirectory = TestDataPaths.GetTestDataDirectory();
@@ -254,12 +161,13 @@ namespace System.Resources.Tests
             // Act
             var action = () => ResxAnalyzer
                 .ForResource(neutralResourceFile)
+                .WithChecks(checks => checks.Clear())
                 .Build();
 
             // Assert
             action.Should()
                 .Throw<InvalidOperationException>()
-                .WithMessage("At least one .resx check must be configured with WithChecks(...).");
+                .WithMessage("At least one .resx check must be registered.");
         }
 
         [Fact]
@@ -282,11 +190,9 @@ namespace System.Resources.Tests
             var deserializedOptions = JsonSerializer.Deserialize<ResxAnalyzerOptions>(json)!;
             var result = ResxAnalyzer
                 .ForOptions(deserializedOptions)
-                .WithChecks(checks => checks
-                    .Add(new CompletenessCheck())
-                    .Add(new UnusedKeysCheck(scan => scan
-                        .In(Path.Combine(testDataDirectory.FullName, "Source"))
-                        .IgnoreKeys("^IgnoredDynamic_"))))
+                .WithChecks(checks => checks.Add(new UnusedKeysCheck(scan => scan
+                    .In(Path.Combine(testDataDirectory.FullName, "Source"))
+                    .IgnoreKeys("^IgnoredDynamic_"))))
                 .Build()
                 .Analyze();
 
@@ -309,10 +215,6 @@ namespace System.Resources.Tests
             var result = ResxAnalyzer
                 .ForResource(Path.Combine(resourceDirectory.FullName, "Clean.resx"))
                 .WithLocalizedResource(GermanCultureInfo, Path.Combine(resourceDirectory.FullName, "Clean.de.resx"))
-                .WithChecks(checks => checks
-                    .Add(new CompletenessCheck())
-                    .Add(new PlaceholderConsistencyCheck())
-                    .Add(new NewlineValueCheck()))
                 .Build()
                 .Analyze();
 
@@ -323,13 +225,375 @@ namespace System.Resources.Tests
             result.Report.Should().Contain("Checks that every non-invariant resource key exists with a non-empty value in every localized resource.");
             result.Report.Should().Contain("Check \"PlaceholderConsistencyCheck\" succeeded");
             result.Report.Should().Contain("Checks that translated values use the same placeholder tokens as the neutral resource.");
-            result.Report.Should().Contain("Check \"NewlineValueCheck\" succeeded");
-            result.Report.Should().Contain("Checks that resource values do not start or end with newlines.");
+            result.Report.Should().Contain("Check \"NewlineConsistencyCheck\" succeeded");
+            result.Report.Should().Contain("Checks that localized values preserve the leading and trailing newline characters of the neutral value.");
             result.ToString().Should().Be(result.Report);
         }
 
         [Fact]
-        public void Analyze_CustomCheckIsConfigured_RunsCustomCheck()
+        public void Analyze_GenericCheckIsConfigured_RunsOnlySelectedCheck()
+        {
+            // Arrange
+            var analyzer = CreateAnalyzerForCleanResx();
+
+            // Act
+            var result = analyzer.Analyze<PlaceholderConsistencyCheck>();
+
+            // Assert
+            this.testOutputHelper.WriteLine(result.Report);
+            result.Succeeded.Should().BeTrue();
+            result.Checks.Should().ContainSingle(check => check.CheckName == nameof(PlaceholderConsistencyCheck));
+            result.Report.Should().Contain("Check \"PlaceholderConsistencyCheck\" succeeded");
+            result.Report.Should().NotContain("CompletenessCheck");
+            result.Report.Should().NotContain("NewlineConsistencyCheck");
+        }
+
+        [Fact]
+        public void Analyze_CheckTypeIsConfigured_RunsOnlySelectedCheck()
+        {
+            // Arrange
+            var analyzer = CreateAnalyzerForCleanResx();
+
+            // Act
+            var result = analyzer.Analyze(typeof(NewlineConsistencyCheck));
+
+            // Assert
+            this.testOutputHelper.WriteLine(result.Report);
+            result.Succeeded.Should().BeTrue();
+            result.Checks.Should().ContainSingle(check => check.CheckName == nameof(NewlineConsistencyCheck));
+            result.Report.Should().Contain("Check \"NewlineConsistencyCheck\" succeeded");
+            result.Report.Should().NotContain("CompletenessCheck");
+            result.Report.Should().NotContain("PlaceholderConsistencyCheck");
+        }
+
+        [Fact]
+        public void Analyze_CheckTypesAreConfigured_RunsSelectedChecksInRequestedOrder()
+        {
+            // Arrange
+            var analyzer = CreateAnalyzerForCleanResx();
+
+            // Act
+            var result = analyzer.Analyze(typeof(NewlineConsistencyCheck), typeof(CompletenessCheck));
+
+            // Assert
+            this.testOutputHelper.WriteLine(result.Report);
+            result.Succeeded.Should().BeTrue();
+            result.Checks.Select(check => check.CheckName).Should().Equal(nameof(NewlineConsistencyCheck), nameof(CompletenessCheck));
+            result.Report.IndexOf("NewlineConsistencyCheck", StringComparison.Ordinal).Should().BeLessThan(result.Report.IndexOf("CompletenessCheck", StringComparison.Ordinal));
+            result.Report.Should().NotContain("PlaceholderConsistencyCheck");
+        }
+
+        [Fact]
+        public void Analyze_CheckNameIsConfigured_RunsOnlySelectedCheck()
+        {
+            // Arrange
+            var analyzer = CreateAnalyzerForCleanResx();
+
+            // Act
+            var result = analyzer.Analyze(nameof(CompletenessCheck));
+
+            // Assert
+            this.testOutputHelper.WriteLine(result.Report);
+            result.Succeeded.Should().BeTrue();
+            result.Checks.Should().ContainSingle(check => check.CheckName == nameof(CompletenessCheck));
+            result.Report.Should().Contain("Check \"CompletenessCheck\" succeeded");
+            result.Report.Should().NotContain("PlaceholderConsistencyCheck");
+            result.Report.Should().NotContain("NewlineConsistencyCheck");
+        }
+
+        [Fact]
+        public void Analyze_CheckNamesAreConfigured_RunsSelectedChecksInRequestedOrder()
+        {
+            // Arrange
+            var analyzer = CreateAnalyzerForCleanResx();
+
+            // Act
+            var result = analyzer.Analyze(nameof(NewlineConsistencyCheck), nameof(CompletenessCheck));
+
+            // Assert
+            this.testOutputHelper.WriteLine(result.Report);
+            result.Succeeded.Should().BeTrue();
+            result.Checks.Select(check => check.CheckName).Should().Equal(nameof(NewlineConsistencyCheck), nameof(CompletenessCheck));
+            result.Report.IndexOf("NewlineConsistencyCheck", StringComparison.Ordinal).Should().BeLessThan(result.Report.IndexOf("CompletenessCheck", StringComparison.Ordinal));
+            result.Report.Should().NotContain("PlaceholderConsistencyCheck");
+        }
+
+        [Fact]
+        public void Analyze_NoSelector_RunsDefaultBuiltInChecks()
+        {
+            // Arrange
+            var analyzer = CreateAnalyzerForCleanResx();
+
+            // Act
+            var result = analyzer.Analyze();
+
+            // Assert
+            this.testOutputHelper.WriteLine(result.Report);
+            result.Succeeded.Should().BeTrue();
+            result.Checks.Select(check => check.CheckName).Should().Equal(
+                nameof(CompletenessCheck),
+                nameof(PlaceholderConsistencyCheck),
+                nameof(DuplicateKeyCheck),
+                nameof(EmptyNeutralValueCheck),
+                nameof(SuspiciousSameAsNeutralCheck),
+                nameof(WhitespaceConsistencyCheck),
+                nameof(AcceleratorKeyCheck),
+                nameof(PunctuationConsistencyCheck),
+                nameof(OrphanLocalizedKeyCheck),
+                nameof(CultureFileCoverageCheck),
+                nameof(UnusedCultureFileCheck),
+                nameof(NewlineConsistencyCheck));
+        }
+
+        [Fact]
+        public void Analyze_NoCheckSelectorIsProvided_RunsAllConfiguredChecksAndAggregatesFailures()
+        {
+            // Arrange
+            var testDataDirectory = TestDataPaths.GetTestDataDirectory();
+            var resourceDirectory = new DirectoryInfo(Path.Combine(testDataDirectory.FullName, "Resources"));
+            var firstCheck = new FirstTrackingCheck();
+            var secondCheck = new SecondTrackingCheck();
+
+            var analyzer = ResxAnalyzer
+                .ForResource(Path.Combine(resourceDirectory.FullName, "Clean.resx"))
+                .WithLocalizedResource(GermanCultureInfo, Path.Combine(resourceDirectory.FullName, "Clean.de.resx"))
+                .WithChecks(checks => checks
+                    .Clear()
+                    .Add(firstCheck)
+                    .Add(secondCheck))
+                .Build();
+
+            // Act
+            var result = analyzer.Analyze();
+
+            // Assert
+            this.testOutputHelper.WriteLine(result.Report);
+            result.Succeeded.Should().BeFalse();
+            result.Checks.Select(check => check.CheckName).Should().Equal(nameof(FirstTrackingCheck), nameof(SecondTrackingCheck));
+            firstCheck.AnalyzeCount.Should().Be(1);
+            secondCheck.AnalyzeCount.Should().Be(1);
+            result.Report.Should().Contain("Check \"FirstTrackingCheck\" succeeded");
+            result.Report.Should().Contain("Check \"SecondTrackingCheck\" failed");
+        }
+
+        [Fact]
+        public void Analyze_GenericCheckIsNotConfigured_ThrowsInvalidOperationException()
+        {
+            // Arrange
+            var analyzer = CreateAnalyzerForCleanResx();
+
+            // Act
+            var action = () => analyzer.Analyze<KeyMaxLengthCheck>();
+
+            // Assert
+            action.Should()
+                .Throw<InvalidOperationException>()
+                .WithMessage("No registered check of type KeyMaxLengthCheck was found.");
+        }
+
+        [Fact]
+        public void Analyze_CheckTypeIsNotConfigured_ThrowsInvalidOperationException()
+        {
+            // Arrange
+            var analyzer = CreateAnalyzerForCleanResx();
+
+            // Act
+            var action = () => analyzer.Analyze(typeof(KeyMaxLengthCheck));
+
+            // Assert
+            action.Should()
+                .Throw<InvalidOperationException>()
+                .WithMessage("No registered check of type KeyMaxLengthCheck was found.");
+        }
+
+        [Fact]
+        public void Analyze_CheckNameIsNotConfigured_ThrowsInvalidOperationException()
+        {
+            // Arrange
+            var analyzer = CreateAnalyzerForCleanResx();
+
+            // Act
+            var action = () => analyzer.Analyze(nameof(KeyMaxLengthCheck));
+
+            // Assert
+            action.Should()
+                .Throw<InvalidOperationException>()
+                .WithMessage("No registered check named KeyMaxLengthCheck was found.");
+        }
+
+        [Fact]
+        public void WithChecks_CheckTypeIsAlreadyConfigured_ThrowsInvalidOperationException()
+        {
+            // Arrange
+            var testDataDirectory = TestDataPaths.GetTestDataDirectory();
+            var resourceDirectory = new DirectoryInfo(Path.Combine(testDataDirectory.FullName, "Resources"));
+
+            // Act
+            var action = () => ResxAnalyzer
+                .ForResource(Path.Combine(resourceDirectory.FullName, "Clean.resx"))
+                .WithChecks(checks => checks.Add(new CompletenessCheck()));
+
+            // Assert
+            action.Should()
+                .Throw<InvalidOperationException>()
+                .WithMessage("A check of type CompletenessCheck is already configured. Each check type can only be registered once.");
+        }
+
+        [Fact]
+        public void WithChecks_DefaultCheckIsRemoved_DoesNotRunRemovedCheck()
+        {
+            // Arrange
+            var testDataDirectory = TestDataPaths.GetTestDataDirectory();
+            var resourceDirectory = new DirectoryInfo(Path.Combine(testDataDirectory.FullName, "Resources"));
+
+            var analyzer = ResxAnalyzer
+                .ForResource(Path.Combine(resourceDirectory.FullName, "Clean.resx"))
+                .WithLocalizedResource(GermanCultureInfo, Path.Combine(resourceDirectory.FullName, "Clean.de.resx"))
+                .WithChecks(checks => checks.Remove<UnusedCultureFileCheck>())
+                .Build();
+
+            // Act
+            var result = analyzer.Analyze();
+
+            // Assert
+            result.Checks.Select(check => check.CheckName).Should().NotContain(nameof(UnusedCultureFileCheck));
+        }
+
+        [Fact]
+        public void WithChecks_CheckTypeIsRemoved_RemovesRegisteredCheck()
+        {
+            // Arrange
+            var testDataDirectory = TestDataPaths.GetTestDataDirectory();
+            var resourceDirectory = new DirectoryInfo(Path.Combine(testDataDirectory.FullName, "Resources"));
+
+            var analyzer = ResxAnalyzer
+                .ForResource(Path.Combine(resourceDirectory.FullName, "Clean.resx"))
+                .WithLocalizedResource(GermanCultureInfo, Path.Combine(resourceDirectory.FullName, "Clean.de.resx"))
+                .WithChecks(checks => checks.Remove(typeof(PunctuationConsistencyCheck)))
+                .Build();
+
+            // Act
+            var result = analyzer.Analyze();
+
+            // Assert
+            result.Checks.Select(check => check.CheckName).Should().NotContain(nameof(PunctuationConsistencyCheck));
+        }
+
+        [Fact]
+        public void WithChecks_CheckNameIsRemoved_RemovesRegisteredCheck()
+        {
+            // Arrange
+            var testDataDirectory = TestDataPaths.GetTestDataDirectory();
+            var resourceDirectory = new DirectoryInfo(Path.Combine(testDataDirectory.FullName, "Resources"));
+
+            var analyzer = ResxAnalyzer
+                .ForResource(Path.Combine(resourceDirectory.FullName, "Clean.resx"))
+                .WithLocalizedResource(GermanCultureInfo, Path.Combine(resourceDirectory.FullName, "Clean.de.resx"))
+                .WithChecks(checks => checks.Remove(nameof(WhitespaceConsistencyCheck)))
+                .Build();
+
+            // Act
+            var result = analyzer.Analyze();
+
+            // Assert
+            result.Checks.Select(check => check.CheckName).Should().NotContain(nameof(WhitespaceConsistencyCheck));
+        }
+
+        [Fact]
+        public void WithChecks_ConfigurableBuiltInCheckIsAdded_CanRunSelectedCheck()
+        {
+            // Arrange
+            var checksDirectory = TestDataPaths.GetChecksDirectory();
+
+            var analyzer = ResxAnalyzer
+                .ForResource(Path.Combine(checksDirectory.FullName, "KeyMaxLengthCheck.resx"))
+                .WithChecks(checks => checks.Add(new KeyMaxLengthCheck(10)))
+                .Build();
+
+            // Act
+            var result = analyzer.Analyze<KeyMaxLengthCheck>();
+
+            // Assert
+            this.testOutputHelper.WriteLine(result.Report);
+            result.Succeeded.Should().BeFalse();
+            result.Checks.Should().ContainSingle(check => check.CheckName == nameof(KeyMaxLengthCheck));
+            result.Report.Should().Contain("Following resource keys exceed 10 characters");
+        }
+
+        [Fact]
+        public void WithChecks_UnregisteredCheckIsRemoved_ThrowsInvalidOperationException()
+        {
+            // Arrange
+            var testDataDirectory = TestDataPaths.GetTestDataDirectory();
+            var resourceDirectory = new DirectoryInfo(Path.Combine(testDataDirectory.FullName, "Resources"));
+
+            // Act
+            var action = () => ResxAnalyzer
+                .ForResource(Path.Combine(resourceDirectory.FullName, "Clean.resx"))
+                .WithChecks(checks => checks.Remove<KeyMaxLengthCheck>());
+
+            // Assert
+            action.Should()
+                .Throw<InvalidOperationException>()
+                .WithMessage("No registered check of type KeyMaxLengthCheck was found.");
+        }
+
+        [Fact]
+        public void WithChecks_CheckNameIsEmpty_ThrowsArgumentException()
+        {
+            // Arrange
+            var testDataDirectory = TestDataPaths.GetTestDataDirectory();
+            var resourceDirectory = new DirectoryInfo(Path.Combine(testDataDirectory.FullName, "Resources"));
+
+            // Act
+            var action = () => ResxAnalyzer
+                .ForResource(Path.Combine(resourceDirectory.FullName, "Clean.resx"))
+                .WithChecks(checks => checks.Remove(" "));
+
+            // Assert
+            action.Should()
+                .Throw<ArgumentException>()
+                .WithMessage("Check name must not be empty. (Parameter 'checkName')");
+        }
+
+        [Fact]
+        public void WithChecks_CheckTypeDoesNotImplementIResxCheck_ThrowsArgumentException()
+        {
+            // Arrange
+            var testDataDirectory = TestDataPaths.GetTestDataDirectory();
+            var resourceDirectory = new DirectoryInfo(Path.Combine(testDataDirectory.FullName, "Resources"));
+
+            // Act
+            var action = () => ResxAnalyzer
+                .ForResource(Path.Combine(resourceDirectory.FullName, "Clean.resx"))
+                .WithChecks(checks => checks.Remove(typeof(string)));
+
+            // Assert
+            action.Should()
+                .Throw<ArgumentException>()
+                .WithMessage("Check type String must implement IResxCheck. (Parameter 'checkType')");
+        }
+
+        [Fact]
+        public void WithChecks_CheckIsNull_ThrowsArgumentNullException()
+        {
+            // Arrange
+            var testDataDirectory = TestDataPaths.GetTestDataDirectory();
+            var resourceDirectory = new DirectoryInfo(Path.Combine(testDataDirectory.FullName, "Resources"));
+
+            // Act
+            var action = () => ResxAnalyzer
+                .ForResource(Path.Combine(resourceDirectory.FullName, "Clean.resx"))
+                .WithChecks(checks => checks.Add(null!));
+
+            // Assert
+            action.Should()
+                .Throw<ArgumentNullException>()
+                .WithParameterName("check");
+        }
+
+        [Fact]
+        public void WithChecks_CheckIsClearedAndCustomCheckAdded_RunsOnlyCustomCheck()
         {
             // Arrange
             var testDataDirectory = TestDataPaths.GetTestDataDirectory();
@@ -339,7 +603,7 @@ namespace System.Resources.Tests
             var result = ResxAnalyzer
                 .ForResource(Path.Combine(resourceDirectory.FullName, "Clean.resx"))
                 .WithLocalizedResource(GermanCultureInfo, Path.Combine(resourceDirectory.FullName, "Clean.de.resx"))
-                .WithChecks(checks => checks.Add(new CustomFailingCheck()))
+                .WithChecks(checks => checks.Clear().Add(new CustomFailingCheck()))
                 .Build()
                 .Analyze();
 
@@ -353,21 +617,14 @@ namespace System.Resources.Tests
                 "Custom check saw 1 neutral entries.");
         }
 
-        private static ResxAnalyzer CreateAnalyzer()
+        private static ResxAnalyzer CreateAnalyzerForCleanResx()
         {
             var testDataDirectory = TestDataPaths.GetTestDataDirectory();
             var resourceDirectory = new DirectoryInfo(Path.Combine(testDataDirectory.FullName, "Resources"));
 
             return ResxAnalyzer
-                .ForResource(Path.Combine(resourceDirectory.FullName, "Strings.resx"))
-                .WithLocalizedResource(GermanCultureInfo, Path.Combine(resourceDirectory.FullName, "Strings.de.resx"))
-                .WithChecks(checks => checks
-                    .Add(new CompletenessCheck())
-                    .Add(new PlaceholderConsistencyCheck())
-                    .Add(new NewlineValueCheck())
-                    .Add(new UnusedKeysCheck(scan => scan
-                        .In(Path.Combine(testDataDirectory.FullName, "Source"))
-                        .IgnoreKeys("^IgnoredDynamic_"))))
+                .ForResource(Path.Combine(resourceDirectory.FullName, "Clean.resx"))
+                .WithLocalizedResource(GermanCultureInfo, Path.Combine(resourceDirectory.FullName, "Clean.de.resx"))
                 .Build();
         }
 
@@ -378,6 +635,32 @@ namespace System.Resources.Tests
             public ResxCheckResult Analyze(ResxAnalysisContext context)
             {
                 return new ResxCheckResult(false, $"Custom check saw {context.NeutralResource.Entries.Count} neutral entries.");
+            }
+        }
+
+        private sealed class FirstTrackingCheck : IResxCheck
+        {
+            public int AnalyzeCount { get; private set; }
+
+            public string Description => "First tracking check used by analyzer tests.";
+
+            public ResxCheckResult Analyze(ResxAnalysisContext context)
+            {
+                this.AnalyzeCount++;
+                return new ResxCheckResult(true, string.Empty);
+            }
+        }
+
+        private sealed class SecondTrackingCheck : IResxCheck
+        {
+            public int AnalyzeCount { get; private set; }
+
+            public string Description => "Second tracking check used by analyzer tests.";
+
+            public ResxCheckResult Analyze(ResxAnalysisContext context)
+            {
+                this.AnalyzeCount++;
+                return new ResxCheckResult(false, "Second tracking check failed.");
             }
         }
     }
